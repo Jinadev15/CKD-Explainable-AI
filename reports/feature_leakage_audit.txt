@@ -1,0 +1,39 @@
+============================================================
+FEATURE LEAKAGE AUDIT
+============================================================
+
+Dataset shape: (5552, 122)
+
+TARGET CHECK
+----------------------------------------
+CKD_Pattern: AVAILABLE
+CKD_Pattern
+0    4603
+1     949
+Name: count, dtype: int64
+
+SELECTED FEATURE CHECK
+----------------------------------------
+RIDRETH1: AVAILABLE | Missing: 0.00%
+DIQ010: AVAILABLE | Missing: 0.00%
+BPQ020: AVAILABLE | Missing: 0.00%
+BPQ080: AVAILABLE | Missing: 0.00%
+BPQ101D: AVAILABLE | Missing: 0.00%
+INDFMPIR: AVAILABLE | Missing: 12.70%
+BMXBMI: AVAILABLE | Missing: 1.01%
+BMXWAIST: AVAILABLE | Missing: 3.82%
+
+DIRECT TARGET LEAKAGE CHECK
+----------------------------------------
+PASS: No direct target-construction variables selected
+
+ADDITIONAL EXCLUSIONS
+----------------------------------------
+RIDAGEYR: Excluded from initial predictor set
+RIAGENDR: Excluded from initial predictor set
+
+AUDIT SUMMARY
+----------------------------------------
+STATUS: INITIAL DIRECT LEAKAGE CHECK PASSED
+
+Note: This is an initial direct leakage audit. Indirect associations and target-definition bias require further scientific assessment.

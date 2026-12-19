@@ -1,0 +1,25 @@
+
+# Raw NHANES datasets
+data/raw/
+
+data/processed/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+venv/
+.venv/
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Temporary files
+*.tmp
+*.log
+.DS_Store
+
+outputs/CKD_SHAP_Stage15_Backup.zip
+*.code-workspace
+reports/BPQ101D_full_audit.txt
