@@ -1,11 +1,5 @@
 # Explainable AI for Chronic Kidney Disease (CKD) Classification
 
-<p align="center">
-  <strong>Machine Learning | Explainable AI | Healthcare Analytics</strong>
-</p>
-
----
-
 ## 1. Project Overview
 
 This project explores Machine Learning and Explainable Artificial Intelligence (XAI) techniques to classify patterns associated with Chronic Kidney Disease (CKD) using publicly available health data from the CDC National Health and Nutrition Examination Survey (NHANES).
@@ -16,7 +10,7 @@ The project focuses on classification performance, model interpretability, and t
 
 An interactive dashboard was developed using Streamlit to explore model performance, confusion matrices, and SHAP-based explainability.
 
-**[🚀 Launch Live Dashboard](YOUR_STREAMLIT_APP_URL)**
+**[🚀 Launch Live Dashboard](https://ckd-explainable-ai-imbnvfjknegkvdhrbh46z8.streamlit.app/)**
 
 ### Dashboard Preview
 
@@ -29,8 +23,6 @@ An interactive dashboard was developed using Streamlit to explore model performa
 - Model-specific confusion matrix visualizations.
 - SHAP summary plots and feature importance.
 - Research methodology and project limitations.
-
-*The live dashboard will be available after deployment.*
 
 ## 3. Research Question
 
@@ -196,8 +188,10 @@ Core project stages completed:
 - Validation and independent test evaluation.
 - SHAP-based explainability.
 - Interactive dashboard development.
+- GitHub repository publication.
+- Public dashboard deployment using Streamlit Community Cloud.
 
-Final documentation, GitHub organization, and public dashboard deployment are in progress.
+**Live dashboard:** https://ckd-explainable-ai-imbnvfjknegkvdhrbh46z8.streamlit.app/
 
 ## 14. Disclaimer
 
