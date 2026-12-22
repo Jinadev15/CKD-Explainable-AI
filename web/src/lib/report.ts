@@ -28,6 +28,8 @@ export interface Model {
   test_at_half: Confusion;
   curves: { roc: Point[]; pr: Point[] };
   calibration: { predicted: number; observed: number; n: number }[];
+  calibration_fit: { slope: number; intercept: number };
+  us_adults: { sensitivity: number; specificity: number; held: number };
   importance: Record<string, number>;
 }
 
@@ -48,6 +50,8 @@ export interface NumberFeature extends FeatureBase {
   min: number;
   max: number;
   limits: [number, number];
+  /** Numbers past these ends score like the end itself. */
+  scored: [number, number];
   median: number;
   p05: number;
   p95: number;
@@ -69,7 +73,8 @@ export interface Scorecard {
 
 /** 0 none, 1 albumin, 2 filtration, 3 both. */
 export type Marker = 0 | 1 | 2 | 3;
-export type Person = [risk: number, marker: Marker];
+/** The last number points into report.age_bands. */
+export type Person = [risk: number, marker: Marker, band: number];
 
 export interface Subgroup extends Confusion {
   attribute: string;
@@ -77,6 +82,8 @@ export interface Subgroup extends Confusion {
   n: number;
   positives: number;
   roc_auc: number | null;
+  sensitivity_range: [number, number] | null;
+  specificity_range: [number, number] | null;
 }
 
 export interface Report {
@@ -87,6 +94,8 @@ export interface Report {
   cohort: {
     merged: number;
     adults: number;
+    measured: number;
+    already_told: number;
     eligible: number;
     positive: number;
     low_filtration: number;
@@ -105,6 +114,7 @@ export interface Report {
   };
   feature_steps: { label: string; pr_auc: number; sd: number }[];
   subgroups: Subgroup[];
+  age_bands: string[];
   people: Person[];
   scorecard: Scorecard;
 }
@@ -115,5 +125,5 @@ const served = report.models[report.served];
 if (!served) throw new Error(`report.json has no model named ${report.served}`);
 export const servedModel: Model = served;
 
-/** Recommended cut-off, on the slider's 0.1% steps. */
-export const RECOMMENDED = Math.round(served.threshold * 1000) / 1000;
+/** Recommended cut-off. Training puts it on the slider's 0.1% steps. */
+export const RECOMMENDED = served.threshold;

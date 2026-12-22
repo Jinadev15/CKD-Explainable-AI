@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { oddsEffect, trimNumber } from "../lib/format";
-import { useWidth } from "../lib/hooks";
+import { keyStep, mouseOnly, useWidth } from "../lib/hooks";
 import type { NumberFeature } from "../lib/report";
 
 const M = { top: 14, right: 16, bottom: 48, left: 58 };
@@ -53,18 +53,19 @@ export function EffectCurve({ feature }: { feature: NumberFeature }) {
             aria-valuenow={valueAt(index ?? Math.round((feature.median - feature.min) / feature.step))}
             aria-valuetext={readout}
             onKeyDown={(event) => {
-              const jump = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageUp: 10, PageDown: -10 }[event.key];
-              if (!jump) return;
-              event.preventDefault();
               const from = index ?? Math.round((feature.median - feature.min) / feature.step);
-              setIndex(Math.min(last, Math.max(0, from + jump)));
+              const next = keyStep(event.key, from, last);
+              if (next === null) return;
+              event.preventDefault();
+              setIndex(next);
             }}
             onPointerMove={(event) => {
               const left = event.currentTarget.getBoundingClientRect().left;
               const share = (event.clientX - left - M.left) / w;
               setIndex(Math.min(last, Math.max(0, Math.round(share * last))));
             }}
-            onPointerLeave={() => setIndex(null)}
+            onPointerLeave={mouseOnly(() => setIndex(null))}
+            onBlur={() => setIndex(null)}
           >
             <defs>
               <clipPath id="above-one"><rect x="0" y="0" width={width} height={y(0)} /></clipPath>

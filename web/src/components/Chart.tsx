@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useWidth } from "../lib/hooks";
+import { keyStep, mouseOnly, useWidth } from "../lib/hooks";
 import type { Point } from "../lib/report";
 
 export interface Series {
@@ -35,6 +35,16 @@ export function PercentChart({ title, xLabel, yLabel, series, reference, height 
   const closest = (points: Point[], value: number) =>
     points.reduce((a, b) => (Math.abs(b[0] - value) < Math.abs(a[0] - value) ? b : a));
 
+  const readout =
+    at === null
+      ? `Up: ${yLabel.toLowerCase()}. ${reference ? reference.label : ""}`
+      : series
+          .map((s) => {
+            const [a, b] = closest(s.points, at);
+            return `${s.label}: ${pct(b)} at ${pct(a)}.`;
+          })
+          .join(" ");
+
   return (
     <figure className="chart" style={{ margin: 0 }}>
       <figcaption>
@@ -55,13 +65,25 @@ export function PercentChart({ title, xLabel, yLabel, series, reference, height 
           <svg
             width={width}
             height={height}
-            role="img"
+            role="slider"
+            tabIndex={0}
             aria-label={`${title}. ${yLabel} against ${xLabel}.`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round((at ?? 0) * 100)}
+            aria-valuetext={readout}
+            onKeyDown={(event) => {
+              const next = keyStep(event.key, Math.round((at ?? 0) * 100), 100);
+              if (next === null) return;
+              event.preventDefault();
+              setAt(next / 100);
+            }}
+            onBlur={() => setAt(null)}
             onPointerMove={(event) => {
               const left = event.currentTarget.getBoundingClientRect().left;
               setAt(Math.min(1, Math.max(0, (event.clientX - left - M.left) / w)));
             }}
-            onPointerLeave={() => setAt(null)}
+            onPointerLeave={mouseOnly(() => setAt(null))}
           >
             {TICKS.map((t) => (
               <g key={t}>
@@ -100,14 +122,7 @@ export function PercentChart({ title, xLabel, yLabel, series, reference, height 
           </svg>
         )}
       </div>
-      <p className="chart-readout">
-        {at === null
-          ? `Up: ${yLabel.toLowerCase()}. ${reference ? reference.label : ""}`
-          : series.map((s) => {
-              const [a, b] = closest(s.points, at);
-              return `${s.label}: ${pct(b)} at ${pct(a)}. `;
-            })}
-      </p>
+      <p className="chart-readout" aria-hidden="true">{readout}</p>
     </figure>
   );
 }

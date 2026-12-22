@@ -8,8 +8,11 @@ export interface IntervalRow {
 }
 
 /** Estimates with their 95% ranges on one shared axis. */
-export function IntervalChart({ rows, from, to, title }: { rows: IntervalRow[]; from: number; to: number; title: string }) {
+export function IntervalChart({ rows, title }: { rows: IntervalRow[]; title: string }) {
   const [box, width] = useWidth<HTMLDivElement>();
+  // Whole tenths around the data, so a retrained model cannot run off the chart.
+  const from = Math.floor(Math.min(...rows.map((r) => r.interval.low)) * 10) / 10;
+  const to = Math.ceil(Math.max(...rows.map((r) => r.interval.high)) * 10) / 10;
   const rowHeight = 50;
   const height = rows.length * rowHeight + 26;
   const x = (v: number) => 8 + ((v - from) / (to - from)) * (width - 64);

@@ -2,7 +2,7 @@ import golden from "@artifacts/golden.json";
 import { describe, expect, it } from "vitest";
 import { report, servedModel } from "./report";
 import { confusion } from "./metrics";
-import { assess, contribution, findProblems, outsideStudy, type Answers } from "./scoring";
+import { assess, contribution, findProblems, edgeNote, type Answers } from "./scoring";
 import { oddsEffect, percent } from "./format";
 
 const card = report.scorecard;
@@ -18,8 +18,8 @@ describe("scoring", () => {
   it("scores numbers past the studied range as the nearest edge", () => {
     const age = feature("age");
     expect(contribution(age, 110)).toBe(contribution(age, 80));
-    expect(outsideStudy(age, 110)).toBe(true);
-    expect(outsideStudy(age, 80)).toBe(false);
+    expect(edgeNote(age, 110)).toContain("scored as 80");
+    expect(edgeNote(age, 80)).toBeNull();
   });
 
   it("treats unknown and unreadable answers as missing", () => {

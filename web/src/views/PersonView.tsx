@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from "react";
-import { oddsEffect, percent, trimNumber } from "../lib/format";
+import { inHundred, oddsEffect, percent, trimNumber } from "../lib/format";
 import { report, type ChoiceFeature, type Feature, type NumberFeature } from "../lib/report";
-import { assess, findProblems, outsideStudy, sigmoid, type Answers } from "../lib/scoring";
+import { assess, edgeNote, findProblems, parseNumber, sigmoid, type Answers } from "../lib/scoring";
 
 const card = report.scorecard;
 const GROUPS = [...new Set(card.features.map((f) => f.group))];
@@ -101,7 +101,7 @@ export function PersonView({ cut }: { cut: number }) {
           ))}
         </form>
 
-        <aside className="reading" aria-live="polite">
+        <aside className="reading" aria-label="Reading">
           {problems.length > 0 ? (
             <>
               <h2>No reading yet</h2>
@@ -117,22 +117,24 @@ export function PersonView({ cut }: { cut: number }) {
             </>
           ) : (
             <>
+              <div role="status" aria-atomic="true">
               <p className="reading-number">
-                {Math.round(risk * 100) || "<1"} <small>in 100</small>
+                {inHundred(risk)} <small>in 100</small>
               </p>
               <p>
                 {risk >= cut ? "Held by the filter: " : "Let through by the filter: "}
                 {percent(risk, 1)} is {risk >= cut ? "at or above" : "below"} the{" "}
                 {percent(cut, 1)} cut-off.
               </p>
+              </div>
               <p className="wide-only">
-                Of 100 adults with answers like these, the model expects about{" "}
-                {Math.round(risk * 100)} to have a kidney marker on one visit. The model starts
+                Of 100 adults with answers like these, the model expects{" "}
+                {risk < 0.005 ? "fewer than 1" : `about ${inHundred(risk)}`} to have a kidney marker on one visit. The model starts
                 from {percent(typical, 0)} and each answer moves it.
               </p>
               {strongest.length > 0 && (
                 <div className="wide-only">
-                  <h3>Strongest effects on the odds</h3>
+                  <h2 className="minor">Strongest effects on the odds</h2>
                   <ul>
                     {strongest.map(({ feature, part }) => (
                       <li key={feature.name}>
@@ -216,12 +218,13 @@ function NumberQuestion({ feature, value, problem, onChange }: NumberProps) {
   const [text, setText] = useState(value === null ? "" : trimNumber(value, feature.step));
   const type = (next: string) => {
     setText(next);
-    onChange(next.trim() === "" ? null : Number(next.replace(",", ".")));
+    onChange(parseNumber(next));
   };
   const choose = (next: number) => {
     setText(trimNumber(next, feature.step));
     onChange(next);
   };
+  const note = problem ? null : edgeNote(feature, value);
   const slider = value !== null && Number.isFinite(value) ? value : feature.median;
 
   return (
@@ -236,7 +239,7 @@ function NumberQuestion({ feature, value, problem, onChange }: NumberProps) {
             placeholder="?"
             value={text}
             aria-invalid={problem ? true : undefined}
-            aria-describedby={problem ? `${id}-problem` : undefined}
+            aria-describedby={problem || note ? `${id}-note` : undefined}
             onChange={(event) => type(event.target.value)}
           />
           {feature.unit}
@@ -251,14 +254,9 @@ function NumberQuestion({ feature, value, problem, onChange }: NumberProps) {
         value={slider}
         onChange={(event) => choose(event.target.valueAsNumber)}
       />
-      {problem && (
-        <p className="message" id={`${id}-problem`}>
-          {problem}
-        </p>
-      )}
-      {!problem && outsideStudy(feature, value) && (
-        <p className="message">
-          Nobody in the study had this value. It is scored as {value! < feature.min ? feature.min : feature.max}.
+      {(problem || note) && (
+        <p className="message" id={`${id}-note`}>
+          {problem ?? note}
         </p>
       )}
       {feature.name === "bmi" && <BmiHelper onResult={choose} />}
@@ -269,16 +267,19 @@ function NumberQuestion({ feature, value, problem, onChange }: NumberProps) {
   );
 }
 
+// "17" on the way to "170" should not set anything.
+const believable = (metres: number, kilos: number) =>
+  metres >= 1 && metres <= 2.5 && kilos >= 25 && kilos <= 350;
+
 function BmiHelper({ onResult }: { onResult: (bmi: number) => void }) {
   const [height, setHeight] = useState("");
   const [weight, setWeight] = useState("");
   const update = (h: string, w: string) => {
     setHeight(h);
     setWeight(w);
-    const metres = Number(h) / 100;
-    const kilos = Number(w);
-    // Wait for believable numbers: "17" on the way to "170" should not set anything.
-    if (metres >= 1 && metres <= 2.5 && kilos >= 25 && kilos <= 350) {
+    const metres = (parseNumber(h) ?? NaN) / 100;
+    const kilos = parseNumber(w) ?? NaN;
+    if (believable(metres, kilos)) {
       onResult(Math.min(100, Math.max(10, Math.round((kilos / metres ** 2) * 10) / 10)));
     }
   };
@@ -295,6 +296,9 @@ function BmiHelper({ onResult }: { onResult: (bmi: number) => void }) {
           <input inputMode="decimal" value={weight} onChange={(e) => update(height, e.target.value)} /> kg
         </label>
       </div>
+      {height && weight && !believable((parseNumber(height) ?? NaN) / 100, parseNumber(weight) ?? NaN) && (
+        <p className="message">Use a height from 100 to 250 cm and a weight from 25 to 350 kg.</p>
+      )}
     </details>
   );
 }

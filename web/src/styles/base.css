@@ -163,3 +163,41 @@ input[type="range"]::-moz-range-thumb {
     transition-delay: 0ms !important;
   }
 }
+
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 10;
+  padding: 0.6rem 1rem;
+  background: var(--lemon);
+  color: var(--russet);
+}
+.skip:focus {
+  top: 0.5rem;
+}
+
+/* High contrast mode removes backgrounds. These carry meaning, so they keep theirs. */
+@media (forced-colors: active) {
+  .pad,
+  .pad i,
+  .fill,
+  .bar,
+  .share i,
+  .flow i {
+    forced-color-adjust: none;
+  }
+}
+
+@media print {
+  .tabs,
+  .button-row,
+  .skip {
+    display: none;
+  }
+  section,
+  tr,
+  figure {
+    break-inside: avoid;
+  }
+}

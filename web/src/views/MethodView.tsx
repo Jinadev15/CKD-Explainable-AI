@@ -1,11 +1,13 @@
 import { count, percent } from "../lib/format";
-import { report } from "../lib/report";
+import { report, servedModel } from "../lib/report";
 
 const { cohort } = report;
+const young = report.subgroups.find((g) => g.attribute === "Age");
 const FLOW = [
   { n: cohort.merged, text: "people in the survey files, August 2021 to August 2023" },
   { n: cohort.adults, text: "of them are adults aged 18 and over" },
-  { n: cohort.eligible, text: "had both kidney markers measured" },
+  { n: cohort.measured, text: "had both kidney markers measured" },
+  { n: cohort.eligible, text: "had not been told of kidney disease and were not pregnant" },
   { n: cohort.positive, text: "had at least one marker out of range" },
 ];
 
@@ -31,7 +33,9 @@ export function MethodView() {
           ))}
         </ol>
         <p style={{ marginTop: "1rem" }}>
-          After applying the survey weights, about {percent(cohort.weighted_prevalence, 1)} of US
+          {count(cohort.already_told)} people already knew of kidney disease. Finding them again would
+          flatter the model, so they are left out. After applying the survey weights to everyone
+          measured, about {percent(cohort.weighted_prevalence, 1)} of US
           adults would have a marker out of range on a single visit.
         </p>
       </section>
@@ -76,8 +80,14 @@ export function MethodView() {
         <section className="prose">
           <h2>What to be careful about</h2>
           <ul>
-            <li>About two in three people it holds back have no marker.</li>
-            <li>It misses most cases in people under 40.</li>
+            <li>
+              {percent(1 - (servedModel.test_at_threshold.precision ?? 0))} of the people it holds
+              back have no marker.
+            </li>
+            <li>
+              It finds only {percent(young?.sensitivity ?? null)} of cases in people aged{" "}
+              {young?.level}.
+            </li>
             <li>Ages over 80 are recorded as 80 in the survey.</li>
             <li>Medical history is what people remember being told.</li>
             <li>It has only been tested on this survey, not in another country or clinic.</li>

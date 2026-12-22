@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { useView, type View } from "./lib/hooks";
 import { RECOMMENDED, report } from "./lib/report";
 import { DriversView } from "./views/DriversView";
@@ -38,6 +39,16 @@ export function App() {
 
   return (
     <>
+      <a
+        className="skip"
+        href="#main"
+        onClick={(event) => {
+          event.preventDefault(); // the address holds the view
+          main.current?.focus();
+        }}
+      >
+        Skip to the content
+      </a>
       <header className="top">
         <div className="brand">CKD Explainable AI</div>
         <nav ref={tabs} className="tabs" aria-label="Views">
@@ -53,12 +64,20 @@ export function App() {
           ))}
         </nav>
       </header>
-      <main ref={main} tabIndex={-1}>
-        {view === "filter" && <FilterView cut={cut} onCut={setCut} />}
-        {view === "person" && <PersonView cut={cut} />}
-        {view === "drivers" && <DriversView />}
-        {view === "evidence" && <EvidenceView />}
-        {view === "method" && <MethodView />}
+      <main id="main" ref={main} tabIndex={-1}>
+        {/* Stays in place while hidden, so answers survive a look at another view. */}
+        <ErrorBoundary>
+          <div hidden={view !== "person"}>
+            <PersonView cut={cut} />
+          </div>
+        </ErrorBoundary>
+        {/* One boundary per view: a failure in one leaves the others usable. */}
+        <ErrorBoundary key={view}>
+          {view === "filter" && <FilterView cut={cut} onCut={setCut} />}
+          {view === "drivers" && <DriversView />}
+          {view === "evidence" && <EvidenceView />}
+          {view === "method" && <MethodView />}
+        </ErrorBoundary>
       </main>
       <footer className="foot">
         <p>

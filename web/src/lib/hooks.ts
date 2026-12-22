@@ -28,6 +28,19 @@ export function useView(): [View, (view: View) => void] {
   return [view, go];
 }
 
+/** A finger lifting is not a finger leaving: a tapped value stays until the next tap. */
+export const mouseOnly = (clear: () => void) => (event: React.PointerEvent) => {
+  if (event.pointerType === "mouse") clear();
+};
+
+/** Where a key moves a pointer on a scale from 0 to last. null for other keys. */
+export function keyStep(key: string, from: number, last: number): number | null {
+  const jump = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageUp: 10, PageDown: -10 }[key];
+  if (key === "Home") return 0;
+  if (key === "End") return last;
+  return jump === undefined ? null : Math.min(last, Math.max(0, from + jump));
+}
+
 export function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] {
   const ref = useRef<T>(null);
   const [width, setWidth] = useState(0);

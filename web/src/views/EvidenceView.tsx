@@ -10,6 +10,13 @@ const base = report.people.filter(([, marker]) => marker > 0).length / report.pe
 // What the first version finds when it holds back the same share of people without a marker.
 const falseAlarms = 1 - (servedModel.test_at_threshold.specificity ?? 0);
 const matched = original.curves.roc.filter(([x]) => x <= falseAlarms).at(-1)?.[1] ?? null;
+const caught = servedModel.test_at_threshold.sensitivity ?? 0;
+const first = original.at_half.sensitivity ?? 0;
+const fromCut = matched === null ? null : (matched - first) / (caught - first);
+const us = servedModel.us_adults;
+const scores = Object.values(models).map((m) => m.cv_pr_auc);
+const apart = Math.max(...scores) - Math.min(...scores);
+const slope = servedModel.calibration_fit.slope;
 const age = report.subgroups.filter((g) => g.attribute === "Age");
 const youngest = age[0]!;
 const oldest = age[age.length - 1]!;
@@ -29,10 +36,10 @@ export function EvidenceView() {
           found {percent(original.at_half.sensitivity)}
         </h1>
         <p className="lede">
-          Both were tested on the same {count(cohort.split.test)} people. Most of
-          that jump is the cut-off: the first version flagged people only above a risk of 50%. Allowed
-          as many false alarms as this one, it would have found {percent(matched)}, so the better
-          inputs account for the rest.
+          Both were tested on the same {count(cohort.split.test)} people, none of whom had been told
+          of kidney disease. About {percent(fromCut)} of that jump is the cut-off: the first version
+          flagged people only above a risk of 50%. Allowed as many false alarms as this one, it
+          would have found {percent(matched)}. The better inputs account for the rest.
         </p>
       </header>
 
@@ -46,14 +53,20 @@ export function EvidenceView() {
           </p>
         </div>
         <div className="columns">
-          <IntervalChart title="Precision-recall area" rows={rows("pr_auc")} from={0.3} to={0.7} />
-          <IntervalChart title="ROC area" rows={rows("roc_auc")} from={0.7} to={0.9} />
+          <IntervalChart title="Precision-recall area" rows={rows("pr_auc")} />
+          <IntervalChart title="ROC area" rows={rows("roc_auc")} />
         </div>
         <p style={{ marginTop: "1.4rem" }}>
-          The three new models tie in cross-validation on training data (
+          The three new models are within {apart.toFixed(3)} of each other in cross-validation on
+          training data (
           {Object.values(models).map((m) => `${m.label.toLowerCase()} ${m.cv_pr_auc.toFixed(3)}`).join(", ")}
-          ). The additive one is used because it can be explained exactly. This test group is also a
-          little easier than average: expect scores nearer the cross-validated ones on new people.
+          ). The additive one is used because it can be explained exactly. On new people, expect a
+          precision-recall area nearer {servedModel.cv_pr_auc.toFixed(3)} than{" "}
+          {servedModel.test.pr_auc.value.toFixed(3)}.
+        </p>
+        <p>
+          Weighted to represent US adults, it would find {percent(us.sensitivity)} of cases and hold
+          back {percent(us.held)} of everyone.
         </p>
       </section>
 
@@ -84,6 +97,12 @@ export function EvidenceView() {
             reference={{ label: "Thin line: perfect agreement.", from: [0, 0], to: [1, 1] }}
           />
         </div>
+        <p style={{ marginTop: "1.4rem" }}>
+          The calibration slope is {slope.toFixed(2)}, where 1 is perfect.{" "}
+          {slope > 1
+            ? "Above 1 means high risks were a little too low and low risks a little too high."
+            : "Below 1 means high risks were a little too high and low risks a little too low."}
+        </p>
       </section>
 
       <section>
@@ -94,7 +113,7 @@ export function EvidenceView() {
             people aged {youngest.level} and {percent(oldest.sensitivity)} among those aged{" "}
             {oldest.level}, where it also holds back nearly everyone. Treat a low risk in a young
             adult with care. Figures come from training people scored by models that had not seen
-            them.
+            them. Small print shows 95% ranges, which are wide for small groups.
           </p>
         </div>
         <div className="scroll-x" tabIndex={0} role="region" aria-label="Results by group">
@@ -115,8 +134,8 @@ export function EvidenceView() {
                   <th scope="row">{g.level}</th>
                   <td className="number">{count(g.n)}</td>
                   <td className="number">{count(g.positives)}</td>
-                  <td><Share value={g.sensitivity} /></td>
-                  <td><Share value={g.specificity} /></td>
+                  <td><Share value={g.sensitivity} range={g.sensitivity_range} /></td>
+                  <td><Share value={g.specificity} range={g.specificity_range} /></td>
                   <td className="number">{g.roc_auc?.toFixed(2) ?? "n/a"}</td>
                 </tr>
               ))}
@@ -158,11 +177,16 @@ export function EvidenceView() {
   );
 }
 
-function Share({ value }: { value: number | null }) {
+function Share({ value, range }: { value: number | null; range: [number, number] | null }) {
   return (
     <span className="share">
       <span>{percent(value)}</span>
       {value !== null && <i style={{ width: `${value * 7}rem` }} />}
+      {range && (
+        <small>
+          {percent(range[0])} to {percent(range[1])}
+        </small>
+      )}
     </span>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { count, percent } from "../lib/format";
-import { useReducedMotion, useWidth } from "../lib/hooks";
+import { mouseOnly, useReducedMotion, useWidth } from "../lib/hooks";
 import type { Confusion, Person } from "../lib/report";
 import { FOOT, makeDots, makeLayout, nearest, seat, settle, step, type Dot, type GroupOffsets, type Layout } from "../lib/sieve";
 
@@ -26,7 +26,9 @@ function draw(ctx: CanvasRenderingContext2D, dots: Dot[], layout: Layout, cut: n
   ctx.fillStyle = PINK;
   ctx.beginPath();
   for (let x = -FOOT; x <= width + FOOT; x += FOOT) {
-    ctx.roundRect(x + gap / 2, membrane - 6, FOOT - gap, 12, 6);
+    // Browsers from before 2023 have no roundRect.
+    if (ctx.roundRect) ctx.roundRect(x + gap / 2, membrane - 6, FOOT - gap, 12, 6);
+    else ctx.rect(x + gap / 2, membrane - 6, FOOT - gap, 12);
   }
   ctx.fill();
 
@@ -136,7 +138,7 @@ export function Sieve({ people, cut, result }: Props) {
           aria-label={`A filter. Held above it: ${result.tp} people with a kidney marker and ${result.fp} without. Passed below it: ${result.fn} with a marker and ${result.tn} without.`}
           onPointerMove={find}
           onPointerDown={find}
-          onPointerLeave={() => setHovered(null)}
+          onPointerLeave={mouseOnly(() => setHovered(null))}
         />
         {labels.map(
           (label) =>

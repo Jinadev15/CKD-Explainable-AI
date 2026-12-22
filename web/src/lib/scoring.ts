@@ -19,6 +19,16 @@ export function contribution(feature: Feature, value: number | null | undefined)
   return feature.points[index] ?? feature.missing;
 }
 
+/**
+ * Read a typed number. Number() alone accepts "0x20" and "1e2", which nobody means here.
+ * A comma is a decimal mark. NaN marks text that is not a number, null an empty box.
+ */
+export function parseNumber(text: string): number | null {
+  const clean = text.trim();
+  if (clean === "") return null;
+  return /^[+-]?(\d+([.,]\d*)?|[.,]\d+)$/.test(clean) ? Number(clean.replace(",", ".")) : NaN;
+}
+
 export function assess(card: Scorecard, answers: Answers): Assessment {
   const contributions: Record<string, number> = {};
   let total = card.base;
@@ -56,8 +66,11 @@ export function findProblems(card: Scorecard, answers: Answers): Problem[] {
   return problems;
 }
 
-export function outsideStudy(feature: Feature, value: number | null | undefined): boolean {
-  return (
-    feature.kind === "number" && value != null && (value < feature.min || value > feature.max)
-  );
+/** Says so when a number is scored as the nearest end of the well-studied range. */
+export function edgeNote(feature: Feature, value: number | null | undefined): string | null {
+  if (feature.kind !== "number" || value == null) return null;
+  const [low, high] = feature.scored;
+  if (value >= low && value <= high) return null;
+  const edge = value < low ? low : high;
+  return `Too few people in the study were ${value < low ? "below" : "above"} ${edge}. It is scored as ${edge}.`;
 }
