@@ -6,27 +6,29 @@ This project answers both with public CDC survey data (NHANES, August 2021 to Au
 
 **[Open the live dashboard](https://ckd-explainable-ai-imbnvfjknegkvdhrbh46z8.streamlit.app/)**
 
-![The filter: 834 test people as dots above and below a membrane](docs/images/filter.png)
+![The filter: Test people as dots above and below a membrane](docs/images/filter.png)
 
 > For research and teaching only. It does not diagnose anyone and must not guide care.
 
 ## Results
 
-Measured on the same 834 held-out people as the first version of this project.
+Measured on 806 held-out adults who had not been told of kidney disease. Ranges are 95%.
 
-| Model | PR-AUC (95% range) | ROC-AUC (95% range) | Cases found | Cut-off |
+| Model | PR-AUC | ROC-AUC | Cases found | Cut-off |
 |---|---|---|---:|---:|
-| First version, logistic regression (reproduced) | 0.439 (0.376 to 0.522) | 0.773 (0.729 to 0.817) | 15% | 50% |
-| **Additive logistic (used)** | **0.540** | **0.831** | **84%** | **12.6%** |
-| Random forest | 0.560 | 0.844 | 87% | 13.6% |
-| Gradient boosting | 0.551 | 0.841 | 87% | 11.7% |
+| First version, logistic regression (rebuilt) | 0.366 (0.305 to 0.454) | 0.752 (0.703 to 0.799) | 10% | 50% |
+| **Additive logistic (used)** | 0.495 (0.414 to 0.581) | 0.819 (0.774 to 0.857) | 88% | 10.1% |
+| Random forest | 0.498 (0.416 to 0.585) | 0.832 (0.792 to 0.867) | 86% | 12.0% |
+| Gradient boosting | 0.501 (0.420 to 0.586) | 0.829 (0.784 to 0.865) | 88% | 10.0% |
 
 Read these with care:
 
-- **Most of the jump from 15% to 84% is the cut-off.** With as many false alarms as the new model, the first version would have found 76%. Better inputs account for the rest: PR-AUC rose by 0.100 (95% range 0.031 to 0.162).
-- **Two in three people the model flags have no marker.** Precision is 33%.
-- **It works unevenly by age.** It finds 23% of cases under 40. Over 70 it finds 99%, but by flagging nearly everyone.
-- **Expect less on new people.** Cross-validated PR-AUC is 0.48 for all three new models. This test group is a little easier than average.
+- **People who already knew are left out.** 189 people had been told of kidney disease. Finding them again is easy and useless, and with them included the PR-AUC reads 0.540.
+- **Most of the jump in cases found is the cut-off.** With as many false alarms as the new model, the first version would have found 77%. Better inputs account for the rest: PR-AUC rose by 0.128 (95% range 0.054 to 0.198).
+- **72% of the people the model flags have no marker.**
+- **It works unevenly by age.** It finds 26% of cases under 40. From 70 it finds 99%, but by flagging nearly everyone.
+- **Expect less on new people.** Cross-validated PR-AUC is 0.425. Age alone reaches 0.322.
+- **Weighted to US adults,** it would find 84% of cases and flag 40% of everyone.
 
 The three new models tie in cross-validation. The additive one is used because each prediction splits exactly into one effect per answer. See the [model card](docs/model-card.md).
 
@@ -41,11 +43,11 @@ The design takes the kidney's own job as its idea. The cut-off is the pore size 
 
 ## Run it
 
-Needs Python 3.11 or newer. Node 20.19 or newer is needed only to change the dashboard.
+Needs Python 3.12 or newer. Node 20.19 or newer is needed only to change the dashboard.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev]"   # or `uv sync --extra dev` for the exact locked versions
 ckd-xai serve            # dashboard and API on http://127.0.0.1:8000
 ```
 
@@ -60,7 +62,7 @@ cd web && npm ci && npm run build
 Other ways in:
 
 - `streamlit run dashboard/app.py` runs what the live site runs.
-- `make test` and `make lint` run every check that CI runs.
+- `make test`, `make e2e` and `make lint` run every check that CI runs. `make e2e` needs Chrome.
 - `http://127.0.0.1:8000/docs` describes the API.
 
 ```bash
@@ -89,7 +91,7 @@ archive/v1/         results and reports of the first version
 
 ## What counts as a case
 
-A person is positive when, on the one survey visit, eGFR is below 60 mL/min/1.73 m² (2021 CKD-EPI equation) or the urine albumin to creatinine ratio is 30 mg/g or more. Of 5,552 adults, 949 were. Chronic kidney disease needs such findings to last three months or more, which a single visit cannot show.
+A person is positive when, on the one survey visit, eGFR is below 60 mL/min/1.73 m² (2021 CKD-EPI equation) or the urine albumin to creatinine ratio is 30 mg/g or more. Of 5,327 adults studied, 815 were. Chronic kidney disease needs such findings to last three months or more, which a single visit cannot show.
 
 ## Data and credits
 

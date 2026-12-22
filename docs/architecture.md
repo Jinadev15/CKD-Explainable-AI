@@ -29,6 +29,20 @@ Vite builds the dashboard into a single HTML file with scripts, styles and fonts
 
 Motion has two jobs: showing people cross the filter when the cut-off moves, and showing a pad develop when an answer changes. Both are replaced by an instant change when the system asks for reduced motion.
 
+## API behaviour
+
+- Numbers must be numbers: `"74"`, `true` and `NaN` are refused with code 422. Refusals name the field and never repeat the answer.
+- `/api/v1/health` returns 503 when the model is missing, damaged or built for other inputs.
+- Assessments are sent with `no-store`. The page carries a content policy that blocks every outside request.
+- There is no sign-in and no rate limit. Put a gateway in front before exposing it to the internet.
+
+## Tests
+
+- `tests/` covers Python on synthetic people, so it needs no download. One test needs the CDC files and is skipped without them.
+- `web/src/**/*.test.*` covers scoring, the filter and the form.
+- `web/e2e/` drives the built page in Chrome: accessibility rules, five screen sizes, enlarged text, keyboard and touch.
+- `tests/test_docs.py` fails when the numbers in the README or model card differ from the trained report.
+
 ## Safety of the model file
 
 `model.joblib` is a Python pickle, which can run code when loaded. Load only the file in this repository or one you trained. The service refuses a file built with a different scikit-learn minor version.
