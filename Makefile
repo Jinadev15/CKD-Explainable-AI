@@ -1,4 +1,4 @@
-.PHONY: setup data train web serve test lint
+.PHONY: setup data train web serve test e2e lint
 
 setup:
 	python -m venv .venv
@@ -20,6 +20,9 @@ serve:
 test:
 	.venv/bin/pytest
 	cd web && npm test
+
+e2e: web
+	cd web && npm run e2e
 
 lint:
 	.venv/bin/ruff check src tests dashboard

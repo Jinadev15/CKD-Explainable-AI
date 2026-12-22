@@ -4,10 +4,10 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ckd-xai"
-version = "2.0.0"
+version = "2.1.0"
 description = "Explainable screening-style models for CKD-associated kidney markers in NHANES 2021-2023"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
     "joblib>=1.4",
@@ -20,8 +20,8 @@ dependencies = [
 
 [project.optional-dependencies]
 train = ["shap>=0.46"]
-dashboard = ["streamlit>=1.40"]
-dev = ["httpx>=0.27", "mypy>=1.13", "pandas-stubs", "pytest>=8.3", "pytest-cov>=6.0", "ruff>=0.8", "shap>=0.46", "streamlit>=1.40"]
+dashboard = ["streamlit>=1.69,<2"]
+dev = ["httpx2", "mypy>=1.13", "pandas-stubs", "pytest>=8.3", "pytest-cov>=6.0", "ruff>=0.8", "shap>=0.46", "streamlit>=1.69,<2"]
 
 [project.scripts]
 ckd-xai = "ckd_xai.cli:main"
@@ -32,7 +32,7 @@ packages = ["src/ckd_xai"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
-filterwarnings = ["error::UserWarning:ckd_xai"]
+filterwarnings = ["error::UserWarning:ckd_xai", "error::RuntimeWarning:ckd_xai"]
 
 [tool.ruff]
 line-length = 100
