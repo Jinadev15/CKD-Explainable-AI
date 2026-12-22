@@ -37,6 +37,17 @@ def select_eligible(merged: pd.DataFrame) -> pd.DataFrame:
     return merged[keep].reset_index(drop=True).copy()
 
 
+def in_scope(cohort: pd.DataFrame) -> pd.Series:
+    """People the question is about: not already told of kidney disease, and not pregnant.
+
+    Finding someone who already knows is no achievement, and those cases are the easy ones, so
+    leaving them in inflates every score. Pregnancy shifts both markers and the eGFR equation
+    was not made for it. An unanswered question does not exclude anyone: people under 20 were
+    not asked about kidney disease.
+    """
+    return (cohort["KIQ022"] != 1) & (cohort["RIDEXPRG"] != 1)
+
+
 def add_target(frame: pd.DataFrame) -> pd.DataFrame:
     """Flag eGFR below 60 or ACR of 30 and above. One visit, so not a diagnosis."""
     flagged = (frame["eGFR"] < EGFR_CUTOFF) | (frame["URDACT"] >= ACR_CUTOFF)

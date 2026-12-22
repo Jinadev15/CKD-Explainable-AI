@@ -2,7 +2,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from ckd_xai.data.cohort import add_target, egfr_ckd_epi_2021, select_eligible, weighted_prevalence
+from ckd_xai.data.cohort import (
+    add_target,
+    egfr_ckd_epi_2021,
+    in_scope,
+    select_eligible,
+    weighted_prevalence,
+)
 
 
 @pytest.mark.parametrize(
@@ -43,3 +49,10 @@ def test_target_boundaries_are_inclusive_for_acr_and_exclusive_for_egfr():
 def test_weighted_prevalence_uses_weights():
     frame = pd.DataFrame({"ckd_pattern": [1, 0], "WTPH2YR": [3.0, 1.0]})
     assert weighted_prevalence(frame) == pytest.approx(0.75)
+
+
+def test_scope_drops_known_disease_and_pregnancy_but_keeps_the_unasked():
+    frame = pd.DataFrame(
+        {"KIQ022": [1, 2, 9, np.nan, 2], "RIDEXPRG": [np.nan, 2, 3, np.nan, 1]}, dtype=float
+    )
+    assert in_scope(frame).tolist() == [False, True, True, True, False]

@@ -24,3 +24,24 @@ def test_sas_zero_artifact_becomes_zero(tmp_path, monkeypatch):
 def test_missing_files_are_named(tmp_path):
     with pytest.raises(FileNotFoundError, match="DEMO_L"):
         nhanes.load_merged(tmp_path)
+
+
+def test_a_dropped_connection_is_tried_again(tmp_path, monkeypatch):
+    calls = []
+
+    def flaky(url, timeout):
+        calls.append(url)
+        if len(calls) == 1:
+            raise OSError("connection reset")
+        return io.BytesIO(nhanes.XPT_MAGIC)
+
+    monkeypatch.setattr(nhanes.urllib.request, "urlopen", flaky)
+    monkeypatch.setattr(nhanes.time, "sleep", lambda _: None)
+    nhanes.download(tmp_path)
+    assert len(calls) == len(nhanes.FILES) + 1
+
+
+def test_a_revised_file_is_noticed(tmp_path):
+    for name in nhanes.FILES:
+        (tmp_path / f"{name}.xpt").write_bytes(b"revised")
+    assert nhanes.changed_files(tmp_path) == list(nhanes.FILES)

@@ -18,6 +18,8 @@ def synthetic_nhanes() -> pd.DataFrame:
             "WTPH2YR": rng.uniform(5_000, 60_000, n),
             "RIDAGEYR": age,
             "RIAGENDR": rng.choice([1.0, 2.0], n),
+            "KIQ022": rng.choice([1.0, 2.0, np.nan], n, p=[0.04, 0.9, 0.06]),
+            "RIDEXPRG": rng.choice([1.0, 2.0, np.nan], n, p=[0.02, 0.2, 0.78]),
             "RIDRETH1": rng.choice([1.0, 2.0, 3.0, 4.0, 5.0], n),
             "INDFMPIR": rng.uniform(0, 5, n),
             "URDACT": np.exp(rng.normal(1.5 + age / 60, 1.0, n)),

@@ -16,7 +16,13 @@ from ckd_xai.modeling.explain import AdditiveExplainer
 
 def _grid(values: pd.Series, step: float) -> np.ndarray:
     first, last = np.ceil(values.min() / step - 1e-9), np.floor(values.max() / step + 1e-9)
-    return np.arange(first, last + 1) * step
+    return np.arange(first, last + 1) * step + 0.0  # turns -0.0 into 0.0
+
+
+def scored_range(explainer: AdditiveExplainer, name: str) -> list[float]:
+    """Values past these ends score like the end itself, because so few people are there."""
+    block = explainer.pipeline.named_steps["prepare"].named_transformers_[name]
+    return [round(float(v), 1) for v in block.named_steps["percentileclipper"].bounds_.ravel()]
 
 
 def build_scorecard(explainer: AdditiveExplainer, x_train: pd.DataFrame) -> dict[str, Any]:
@@ -43,6 +49,7 @@ def build_scorecard(explainer: AdditiveExplainer, x_train: pd.DataFrame) -> dict
                 "step": spec.step,
                 "min": round(float(grid[0]), 6),
                 "max": round(float(grid[-1]), 6),
+                "scored": scored_range(explainer, name),
                 "limits": list(spec.limits or ()),
                 "median": round(float(round(column.median() / spec.step) * spec.step), 6),
                 "p05": float(column.quantile(0.05)),

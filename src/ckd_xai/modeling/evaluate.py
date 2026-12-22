@@ -4,6 +4,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     average_precision_score,
     brier_score_loss,
@@ -109,6 +110,35 @@ def calibration_bins(y: np.ndarray, p: np.ndarray, bins: int = 8) -> list[dict[s
     ]
 
 
+def calibration_fit(y: np.ndarray, p: np.ndarray) -> dict[str, float]:
+    """Slope 1 and intercept 0 are perfect. A slope below 1 means risks are too extreme."""
+    logit = np.log(p / (1 - p)).reshape(-1, 1)
+    fit = LogisticRegression(alpha=0, max_iter=1000).fit(logit, y)
+    return {"slope": float(fit.coef_[0][0]), "intercept": float(fit.intercept_[0])}
+
+
+def weighted_rates(
+    y: np.ndarray, p: np.ndarray, weights: np.ndarray, threshold: float
+) -> dict[str, float]:
+    """Rates with survey weights: what to expect among US adults, not among those sampled."""
+    actual, flagged, w = np.asarray(y) == 1, np.asarray(p) >= threshold, np.nan_to_num(weights)
+    return {
+        "sensitivity": float(w[actual & flagged].sum() / w[actual].sum()),
+        "specificity": float(w[~actual & ~flagged].sum() / w[~actual].sum()),
+        "held": float(w[flagged].sum() / w.sum()),
+    }
+
+
+def wilson(successes: int, total: int, z: float = 1.96) -> list[float] | None:
+    """95% range for a share. Stays inside 0 to 1 and works for small groups."""
+    if not total:
+        return None
+    share, scale = successes / total, 1 + z**2 / total
+    middle = (share + z**2 / (2 * total)) / scale
+    reach = z / scale * np.sqrt(share * (1 - share) / total + z**2 / (4 * total**2))
+    return [float(max(0.0, middle - reach)), float(min(1.0, middle + reach))]
+
+
 def subgroup_report(
     y: np.ndarray, p: np.ndarray, groups: dict[str, pd.Series], threshold: float
 ) -> list[dict[str, Any]]:
@@ -118,6 +148,7 @@ def subgroup_report(
         for level in sorted(labels.dropna().unique()):
             mask = (labels == level).to_numpy()
             both_classes = len(np.unique(y[mask])) == 2
+            rates = confusion_at(y[mask], p[mask], threshold)
             rows.append(
                 {
                     "attribute": attribute,
@@ -125,7 +156,9 @@ def subgroup_report(
                     "n": int(mask.sum()),
                     "positives": int(y[mask].sum()),
                     "roc_auc": float(roc_auc_score(y[mask], p[mask])) if both_classes else None,
-                    **confusion_at(y[mask], p[mask], threshold),
+                    "sensitivity_range": wilson(rates["tp"], rates["tp"] + rates["fn"]),
+                    "specificity_range": wilson(rates["tn"], rates["tn"] + rates["fp"]),
+                    **rates,
                 }
             )
     return rows

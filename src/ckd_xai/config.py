@@ -3,7 +3,16 @@
 import os
 from pathlib import Path
 
-ROOT = Path(os.environ.get("CKD_XAI_ROOT", Path(__file__).resolve().parents[2]))
+
+def _project_root() -> Path:
+    """The checkout this package sits in, or the working folder for a plain pip install."""
+    if chosen := os.environ.get("CKD_XAI_ROOT"):
+        return Path(chosen).expanduser().resolve()
+    checkout = Path(__file__).resolve().parents[2]
+    return checkout if (checkout / "pyproject.toml").exists() else Path.cwd()
+
+
+ROOT = _project_root()
 RAW_DIR = ROOT / "data" / "raw" / "2021-2023"
 ARTIFACT_DIR = ROOT / "artifacts"
 MODEL_PATH = ARTIFACT_DIR / "model.joblib"
