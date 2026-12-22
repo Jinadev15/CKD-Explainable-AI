@@ -29,13 +29,23 @@ class RiskService:
     def load(cls, path: Path = MODEL_PATH) -> "RiskService":
         if not path.exists():
             raise ModelUnavailableError(f"No model at {path}. Run `ckd-xai train`.")
-        bundle = joblib.load(path)
-        built = bundle.pop("sklearn")
+        try:
+            bundle = dict(joblib.load(path))
+            built = bundle.pop("sklearn")
+        except Exception as error:  # a damaged pickle can raise almost anything
+            raise ModelUnavailableError(
+                f"The model at {path} cannot be read. Run `ckd-xai train`."
+            ) from error
         if built.split(".")[:2] != sklearn.__version__.split(".")[:2]:
             raise ModelUnavailableError(
                 f"Model built with scikit-learn {built}, but {sklearn.__version__} is installed."
             )
-        return cls(**bundle)
+        service = cls(**bundle)
+        if list(service.explainer.centre.index) != CLINIC_FEATURES:
+            raise ModelUnavailableError(
+                "The model was trained on other inputs than this version uses. Run `ckd-xai train`."
+            )
+        return service
 
     def assess(self, answers: dict[str, Any]) -> dict[str, Any]:
         """Score one person. Categories are given as their level names."""
@@ -78,7 +88,7 @@ class RiskService:
             if not np.isnan(value) and not low <= value <= high:
                 edge = low if value < low else high
                 notes.append(
-                    f"{FEATURES[name].label} is outside the studied range "
-                    f"({low:g} to {high:g}). It was scored as {edge:g}."
+                    f"{FEATURES[name].label}: too few people in the study were "
+                    f"{'below' if value < low else 'above'} {edge:g}. It was scored as {edge:g}."
                 )
         return notes

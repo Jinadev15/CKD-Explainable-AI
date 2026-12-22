@@ -1,12 +1,14 @@
 """HTTP API. Also serves the built dashboard at the root path."""
 
-import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, create_model, model_validator
 
@@ -16,10 +18,16 @@ from ckd_xai.data.features import CLINIC_FEATURES, FEATURES
 from ckd_xai.serving.service import ModelUnavailableError, RiskService
 
 REQUIRED = {"age", "sex"}
+# The dashboard is one file with its script, styles and fonts inside, and loads nothing else.
+PAGE_POLICY = (
+    "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+    "font-src data:; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+)
 
 
 class _PersonBase(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    # Strict: true is not the number 1, and "74" is not 74.
+    model_config = ConfigDict(extra="forbid", strict=True)
 
     @model_validator(mode="after")
     def _pressures_are_ordered(self) -> "_PersonBase":
@@ -99,16 +107,40 @@ def create_app(
         lifespan=lifespan,
     )
 
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+    @app.middleware("http")
+    async def headers(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        # Answers about a person must not be kept. The page is checked for a newer build.
+        private = request.method == "POST"
+        response.headers["Cache-Control"] = "no-store" if private else "no-cache"
+        if request.url.path in ("/", "/index.html"):
+            response.headers["Content-Security-Policy"] = PAGE_POLICY
+        return response
+
+    @app.exception_handler(RequestValidationError)
+    async def refuse(_: Request, error: RequestValidationError) -> JSONResponse:
+        """Say what is wrong without echoing the answers. NaN could not be echoed at all."""
+        problems = [{key: e[key] for key in ("type", "loc", "msg")} for e in error.errors()]
+        return JSONResponse({"detail": problems}, status_code=422)
+
     @app.get("/api/v1/health")
-    def health(request: Request) -> dict[str, Any]:
+    def health(request: Request, response: Response) -> dict[str, Any]:
         ready = request.app.state.service is not None
+        if not ready:  # load balancers look at the code, not the body
+            response.status_code = 503
         return {"status": "ok" if ready else "degraded", "detail": request.app.state.problem}
 
-    @app.get("/api/v1/report")
-    def report() -> dict[str, Any]:
+    @app.get("/api/v1/report", response_class=FileResponse)
+    def report() -> FileResponse:
         if not report_path.exists():
             raise HTTPException(503, "No report found. Run `ckd-xai train`.")
-        return json.loads(report_path.read_text(encoding="utf-8"))
+        return FileResponse(report_path, media_type="application/json")
 
     @app.post("/api/v1/assess", response_model=Assessment)
     def assess(

@@ -39,8 +39,10 @@ def main(argv: list[str] | None = None) -> int:
             uvicorn.run(
                 "ckd_xai.serving.api:create_app", factory=True, host=args.host, port=args.port
             )
-    except (OSError, ValueError) as error:
-        print(f"ckd-xai: {error}", file=sys.stderr)
+    except (OSError, ValueError, KeyError) as error:
+        # str() of a KeyError is its message in quotes.
+        message = error.args[0] if isinstance(error, KeyError) else error
+        print(f"ckd-xai: {message}", file=sys.stderr)
         return 1
     return 0
 
